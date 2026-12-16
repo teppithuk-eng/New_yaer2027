@@ -302,14 +302,12 @@
       </div>
 
       <div class="card-body">
-        <!-- หน้าจอโหลด -->
         <div id="loadingSec" style="text-align: center; padding: 18px 0;">
           <div class="spinner-ring"></div>
           <div style="font-size: 15.5px; font-weight: 800;" id="initStatusText">กำลังเชื่อมต่อบัญชี LINE...</div>
           <div style="font-size: 12.5px; color: var(--slate-500); margin-top: 4px;">กรุณารอสักครู่</div>
         </div>
 
-        <!-- หน้าจอไม่ผ่านสิทธิ์หรือเชื่อมต่อไม่สำเร็จ -->
         <div id="noticeSec" style="display: none; text-align: center;">
           <div class="status-icon-big icon-err">✕</div>
           <div style="font-size: 17px; font-weight: 800; color: var(--red-800);" id="noticeTitle">แจ้งเตือน</div>
@@ -317,7 +315,6 @@
           <button type="button" class="btn-outline" onclick="location.reload()">โหลดหน้าใหม่อีกครั้ง</button>
         </div>
 
-        <!-- หน้าจอพร้อมลงทะเบียน -->
         <div id="checkSec" style="display: none;">
           <div class="profile-header">
             <img id="linePic" class="profile-img" src="" alt="Profile">
@@ -357,7 +354,6 @@
           <div id="actionAlert" style="display: none;"></div>
         </div>
 
-        <!-- หน้าจอลงทะเบียนสำเร็จ -->
         <div id="successSec" style="display: none; text-align: center;">
           <div class="status-icon-big icon-ok">✓</div>
           <div style="font-size: 19px; font-weight: 800; color: var(--green-700);">ลงทะเบียนสำเร็จ!</div>
