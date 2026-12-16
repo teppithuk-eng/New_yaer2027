@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>ลงทะเบียนงานเลี้ยงปีใหม่ 2027 - Winsome Green</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <style>
+    :root {
+      --orange-50: #FFF7ED;
+      --orange-100: #FFEDD5;
+      --orange-200: #FED7AA;
+      --orange-300: #FDBA74;
+      --orange-500: #F97316;
+      --orange-600: #EA580C;
+      --orange-700: #C2410C;
+      --orange-800: #9A3412;
+      --slate-900: #0F172A;
+      --slate-500: #64748B;
+      --green-700: #047857;
+      --green-50: #ECFDF5;
+      --green-300: #6EE7B7;
+      --red-800: #991B1B;
+      --red-50: #FEF2F2;
+      --red-300: #FCA5A5;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at top right, rgba(249, 115, 22, 0.16), transparent 48%),
+        radial-gradient(circle at bottom left, rgba(194, 65, 12, 0.12), transparent 48%),
+        #FFF8F0;
+      color: var(--slate-900);
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding:
+        max(14px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(20px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: #FFFFFF;
+      border-radius: 24px;
+      border: 2px solid var(--orange-200);
+      box-shadow: 0 18px 38px rgba(154, 52, 18, 0.15);
+      overflow: hidden;
+    }
+
+    .card-banner {
+      background: linear-gradient(135deg, #FB923C 0%, #EA580C 52%, #9A3412 100%);
+      color: #FFFFFF;
+      padding: 24px 20px 22px;
+      text-align: center;
+      border-bottom: 3px solid var(--orange-300);
+    }
+
+    .badge-year {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      border-radius: 999px;
+      padding: 3px 14px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .banner-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin: 0 0 4px;
+    }
+
+    .banner-sub {
+      font-size: 13px;
+      opacity: 0.96;
+    }
+
+    .card-body {
+      padding: 20px 18px 22px;
+    }
+
+    .profile-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--orange-50);
+      padding: 12px 14px;
+      border-radius: 16px;
+      margin-bottom: 14px;
+      border: 1.5px solid var(--orange-300);
+      text-align: left;
+    }
+
+    .profile-img {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 2.5px solid var(--orange-600);
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #FFEDD5;
+    }
+
+    .emp-box {
+      background: #FFFFFF;
+      border: 1.5px solid var(--orange-200);
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-size: 14px;
+      margin-bottom: 14px;
+    }
+
+    .emp-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 5px 0;
+    }
+
+    .emp-row + .emp-row {
+      border-top: 1.5px dashed var(--orange-200);
+      margin-top: 5px;
+      padding-top: 9px;
+    }
+
+    .emp-label {
+      color: var(--slate-500);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .emp-val {
+      color: var(--slate-900);
+      font-weight: 700;
+      text-align: right;
+      word-break: break-word;
+    }
+
+    .gps-pill {
+      background: var(--orange-50);
+      color: var(--orange-800);
+      border: 1.5px solid var(--orange-300);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+
+    .gps-pill.ready {
+      background: var(--green-50);
+      color: var(--green-700);
+      border-color: var(--green-300);
+    }
+
+    .alert-card {
+      border-radius: 16px;
+      padding: 14px 15px;
+      margin-top: 14px;
+      border: 1.5px solid transparent;
+      text-align: left;
+    }
+
+    .alert-card.range-warn {
+      background: var(--orange-50);
+      border-color: var(--orange-500);
+      color: var(--orange-800);
+    }
+
+    .alert-card.auth-err {
+      background: var(--red-50);
+      border-color: var(--red-300);
+      color: var(--red-800);
+    }
+
+    .alert-card.info-box {
+      background: #EFF6FF;
+      border-color: #93C5FD;
+      color: #1E40AF;
+    }
+
+    .alert-head {
+      font-weight: 800;
+      font-size: 14.5px;
+      margin-bottom: 4px;
+    }
+
+    .alert-detail {
+      font-size: 13px;
+      line-height: 1.55;
+      word-break: break-word;
+    }
+
+    .btn-orange {
+      width: 100%;
+      padding: 15px 18px;
+      margin-top: 6px;
+      border-radius: 16px;
+      border: none;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+      color: #FFFFFF;
+      box-shadow: 0 8px 18px rgba(234, 88, 12, 0.30);
+    }
+
+    .btn-orange:disabled {
+      background: #CBD5E1;
+      box-shadow: none;
+      color: #FFFFFF;
+      cursor: not-allowed;
+    }
+
+    .btn-outline {
+      width: 100%;
+      padding: 12px 14px;
+      margin-top: 10px;
+      border-radius: 14px;
+      border: 1.5px solid var(--orange-300);
+      background: #FFFFFF;
+      color: var(--orange-700);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .spinner-ring {
+      width: 44px;
+      height: 44px;
+      border: 4px solid var(--orange-100);
+      border-top-color: var(--orange-600);
+      border-radius: 50%;
+      animation: spinRing 0.85s linear infinite;
+      margin: 0 auto 12px;
+    }
+
+    @keyframes spinRing {
+      to { transform: rotate(360deg); }
+    }
+
+    .status-icon-big {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .icon-err {
+      background: var(--red-50);
+      color: var(--red-800);
+      border: 2px solid var(--red-300);
+    }
+
+    .icon-ok {
+      background: var(--green-50);
+      color: var(--green-700);
+      border: 2px solid var(--green-300);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="card">
+      <div class="card-banner">
+        <div class="badge-year">WINSOME GREEN • NEW YEAR 2027</div>
+        <h1 class="banner-title">🎉 ลงทะเบียนงานเลี้ยงปีใหม่ 2027</h1>
+        <div class="banner-sub">ยืนยันสิทธิ์พนักงาน • สแกน QR • เช็กพิกัด GPS 500 ม.</div>
+      </div>
+
+      <div class="card-body">
+        <!-- หน้าจอโหลด -->
+        <div id="loadingSec" style="text-align: center; padding: 18px 0;">
+          <div class="spinner-ring"></div>
+          <div style="font-size: 15.5px; font-weight: 800;" id="initStatusText">กำลังเชื่อมต่อบัญชี LINE...</div>
+          <div style="font-size: 12.5px; color: var(--slate-500); margin-top: 4px;">กรุณารอสักครู่</div>
+        </div>
+
+        <!-- หน้าจอไม่ผ่านสิทธิ์หรือเชื่อมต่อไม่สำเร็จ -->
+        <div id="noticeSec" style="display: none; text-align: center;">
+          <div class="status-icon-big icon-err">✕</div>
+          <div style="font-size: 17px; font-weight: 800; color: var(--red-800);" id="noticeTitle">แจ้งเตือน</div>
+          <div class="alert-card auth-err" id="noticeBody"></div>
+          <button type="button" class="btn-outline" onclick="location.reload()">โหลดหน้าใหม่อีกครั้ง</button>
+        </div>
+
+        <!-- หน้าจอพร้อมลงทะเบียน -->
+        <div id="checkSec" style="display: none;">
+          <div class="profile-header">
+            <img id="linePic" class="profile-img" src="" alt="Profile">
+            <div>
+              <b id="lineName" style="color: var(--orange-800); font-size: 15.5px;">-</b><br>
+              <span style="font-size: 12px; color: var(--slate-500);">ยืนยันสิทธิ์พนักงานเรียบร้อย</span>
+            </div>
+          </div>
+
+          <div class="emp-box">
+            <div class="emp-row">
+              <span class="emp-label">ชื่อ - นามสกุล</span>
+              <span class="emp-val" id="empName">-</span>
+            </div>
+            <div class="emp-row">
+              <span class="emp-label">รหัสพนักงาน</span>
+              <span class="emp-val" id="empId">-</span>
+            </div>
+            <div class="emp-row">
+              <span class="emp-label">สาขา / แผนก</span>
+              <span class="emp-val" id="empBranch">-</span>
+            </div>
+          </div>
+
+          <div class="gps-pill" id="gpsBox">
+            <span id="gpsStatus">📍 กำลังระบุพิกัด GPS...</span>
+          </div>
+
+          <button type="button" class="btn-orange" id="btnScanSubmit" onclick="doScanAndCheckin()" disabled>
+            📷 สแกน QR Code ลงทะเบียน
+          </button>
+
+          <button type="button" class="btn-outline" id="btnRetryGps" style="display: none;" onclick="getGPS()">
+            อัปเดตตำแหน่ง GPS ใหม่
+          </button>
+
+          <div id="actionAlert" style="display: none;"></div>
+        </div>
+
+        <!-- หน้าจอลงทะเบียนสำเร็จ -->
+        <div id="successSec" style="display: none; text-align: center;">
+          <div class="status-icon-big icon-ok">✓</div>
+          <div style="font-size: 19px; font-weight: 800; color: var(--green-700);">ลงทะเบียนสำเร็จ!</div>
+          <div style="font-size: 13px; color: var(--slate-500); margin: 4px 0 14px;">
+            สวัสดีปีใหม่ 2027 ขอให้สนุกกับงานเลี้ยงครับ
+          </div>
+          <div class="emp-box" style="text-align: left;">
+            <div class="emp-row">
+              <span class="emp-label">ผู้ลงทะเบียน</span>
+              <span class="emp-val" id="sucName">-</span>
+            </div>
+            <div class="emp-row">
+              <span class="emp-label">เวลา</span>
+              <span class="emp-val" id="sucTime">-</span>
+            </div>
+            <div class="emp-row">
+              <span class="emp-label">ระยะห่างจุดงาน</span>
+              <span class="emp-val" style="color: var(--green-700);" id="sucDist">-</span>
+            </div>
+          </div>
+          <button type="button" class="btn-orange" onclick="liff.closeWindow()">ปิดหน้าต่าง</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LIFF_ID = "2013231527-Fu8Ajy5j";
+    const API_URL = "https://script.google.com/macros/s/AKfycbz_5HVtLmLDqzyOI3KkoZaab6RPD9jFAzmjhf9t44WBHbWAnYO3UWyiBydIPhNgIOSt/exec";
+
+    let profile = null;
+    let curLat = null;
+    let curLng = null;
+    let curAcc = null;
+
+    window.onload = function () {
+      liff.init({ liffId: LIFF_ID })
+        .then(() => {
+          if (!liff.isLoggedIn()) {
+            liff.login();
+          } else {
+            document.getElementById('initStatusText').innerText = "กำลังดึงข้อมูลโปรไฟล์ LINE...";
+            liff.getProfile()
+              .then(p => {
+                profile = p;
+                checkUser();
+              })
+              .catch(err => {
+                showNotice("ดึงโปรไฟล์ LINE ไม่สำเร็จ", "ไม่สามารถดึงโปรไฟล์ LINE ได้: " + err.message);
+              });
+          }
+        })
+        .catch(err => {
+          showNotice("LIFF Init Error", "เชื่อมต่อ LINE LIFF ไม่สำเร็จ: " + err.message);
+        });
+    };
+
+    function checkUser() {
+      document.getElementById('initStatusText').innerText = "กำลังตรวจสอบสิทธิ์พนักงาน...";
+      fetch(`${API_URL}?action=checkUser&uid=${encodeURIComponent(profile.userId)}`)
+        .then(res => res.json())
+        .then(res => {
+          document.getElementById('loadingSec').style.display = 'none';
+
+          if (!res.authorized) {
+            showNotice(res.title || "ไม่มีสิทธิ์ลงทะเบียน", res.message || "ไม่พบสิทธิ์ในระบบ HR");
+            return;
+          }
+
+          if (res.alreadyRegistered) {
+            showSuccess(res.employee.fullName, res.checkinTime, res.distance);
+            return;
+          }
+
+          document.getElementById('linePic').src = profile.pictureUrl || "https://via.placeholder.com/50";
+          document.getElementById('lineName').innerText = profile.displayName;
+          document.getElementById('empName').innerText = res.employee.fullName;
+          document.getElementById('empId').innerText = res.employee.empId;
+          document.getElementById('empBranch').innerText = `${res.employee.branch} / ${res.employee.department}`;
+          document.getElementById('checkSec').style.display = 'block';
+          getGPS();
+        })
+        .catch(err => {
+          showNotice("เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ", "ไม่สามารถตรวจสอบสิทธิ์ได้: " + err.message);
+        });
+    }
+
+    function showNotice(title, html) {
+      document.getElementById('loadingSec').style.display = 'none';
+      document.getElementById('checkSec').style.display = 'none';
+      document.getElementById('noticeTitle').innerText = title;
+      document.getElementById('noticeBody').innerHTML = html;
+      document.getElementById('noticeSec').style.display = 'block';
+    }
+
+    function showSuccess(name, time, distance) {
+      document.getElementById('loadingSec').style.display = 'none';
+      document.getElementById('checkSec').style.display = 'none';
+      document.getElementById('sucName').innerText = name;
+      document.getElementById('sucTime').innerText = time;
+      document.getElementById('sucDist').innerText = `${distance} เมตร (อยู่ในรัศมี 500 ม.)`;
+      document.getElementById('successSec').style.display = 'block';
+    }
+
+    function showActionAlert(typeClass, title, detail) {
+      const box = document.getElementById('actionAlert');
+      box.className = `alert-card ${typeClass}`;
+      box.innerHTML = `<div class="alert-head">${title}</div><div class="alert-detail">${detail}</div>`;
+      box.style.display = 'block';
+    }
+
+    function getGPS() {
+      const gpsBox = document.getElementById('gpsBox');
+      const gpsStatus = document.getElementById('gpsStatus');
+      const btn = document.getElementById('btnScanSubmit');
+      const retryBtn = document.getElementById('btnRetryGps');
+
+      gpsBox.className = 'gps-pill';
+      gpsStatus.innerText = "📍 กำลังระบุพิกัด GPS...";
+      btn.disabled = true;
+
+      if (!navigator.geolocation) {
+        gpsStatus.innerText = "❌ อุปกรณ์ไม่รองรับ GPS";
+        retryBtn.style.display = 'block';
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          curLat = pos.coords.latitude;
+          curLng = pos.coords.longitude;
+          curAcc = pos.coords.accuracy;
+          gpsBox.className = 'gps-pill ready';
+          gpsStatus.innerText = `✅ ดึงพิกัด GPS สำเร็จ (ความแม่นยำ ±${Math.round(curAcc)} ม.) พร้อมสแกน QR`;
+          btn.disabled = false;
+          retryBtn.style.display = 'block';
+        },
+        () => {
+          gpsBox.className = 'gps-pill';
+          gpsStatus.innerText = "❌ กรุณาเปิด GPS ตำแหน่ง และอนุญาตสิทธิ์ให้แอป LINE";
+          retryBtn.style.display = 'block';
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    }
+
+    async function doScanAndCheckin() {
+      const btn = document.getElementById('btnScanSubmit');
+      document.getElementById('actionAlert').style.display = 'none';
+
+      if (!curLat || !curLng) {
+        showActionAlert('range-warn', 'ยังไม่มีพิกัด GPS', 'กรุณากดอัปเดตตำแหน่ง GPS ใหม่ก่อนสแกน QR Code');
+        return;
+      }
+
+      try {
+        if (!liff.isInClient() || typeof liff.scanCodeV2 !== 'function') {
+          showActionAlert('info-box', 'ต้องเปิดผ่านแอป LINE บนมือถือ', 'ฟังก์ชันสแกน QR Code ใช้งานได้เฉพาะในแอป LINE บนมือถือเท่านั้น');
+          return;
+        }
+
+        const scanResult = await liff.scanCodeV2();
+        if (!scanResult || !scanResult.value) return;
+
+        btn.disabled = true;
+        btn.innerText = "⏳ กำลังตรวจสอบระยะ 500 ม. และบันทึก...";
+
+        fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "checkin",
+            lineUserId: profile.userId,
+            qrValue: scanResult.value,
+            lat: curLat,
+            lng: curLng,
+            accuracy: curAcc
+          })
+        })
+        .then(res => res.json())
+        .then(res => {
+          btn.disabled = false;
+          btn.innerText = "📷 สแกน QR Code ลงทะเบียน";
+
+          if (res.success) {
+            showSuccess(res.employee.fullName, res.checkinTime, res.distance);
+          } else if (res.code === 'OUT_OF_RANGE') {
+            showActionAlert('range-warn', res.title || 'อยู่นอกพื้นที่จัดงาน (เกิน 500 เมตร)', res.message);
+          } else if (res.code === 'ALREADY_REGISTERED') {
+            showActionAlert('info-box', res.title || 'ลงทะเบียนไว้แล้ว', res.message);
+          } else {
+            showActionAlert('auth-err', res.title || 'ไม่สามารถลงทะเบียนได้', res.message || 'เกิดข้อผิดพลาด');
+          }
+        })
+        .catch(err => {
+          btn.disabled = false;
+          btn.innerText = "📷 สแกน QR Code ลงทะเบียน";
+          showActionAlert('auth-err', 'เชื่อมต่อไม่สำเร็จ', err.message);
+        });
+
+      } catch (err) {
+        showActionAlert('range-warn', 'เปิดกล้องสแกนไม่สำเร็จ', err.message || String(err));
+      }
+    }
+  </script>
+</body>
+</html>
