@@ -385,7 +385,8 @@
 
   <script>
     const LIFF_ID = "2013231527-Fu8Ajy5j";
-    const API_URL = "https://script.google.com/macros/s/AKfycbwP23Dggx5WR8zIVnzP4ffhMGHpIHSCDGX1r6mhTwG78GboqRlL0alfvGuqNhYcCWmMTA/exec";
+    const API_URL = "วาง_WEB_APP_URL_ใหม่ที่นี่";
+    const API_TIMEOUT_MS = 15000; // [ปรับแก้ใหม่] ตัดเวลาค้างที่ 15 วินาทีเพื่อให้แจ้งจุดติดทันที
 
     let profile = null;
     let curLat = null;
@@ -398,7 +399,37 @@
       window.location.replace(url.toString());
     }
 
+    // [ปรับแก้ใหม่] ตัวช่วยเรียก fetch พร้อมจับเวลาค้างและตรวจ HTTP / JSON ให้แจ้งสาเหตุครบ
+    async function fetchJsonWithTimeout(url, options = {}) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+      try {
+        const res = await fetch(url, { ...options, signal: controller.signal });
+        const rawText = await res.text();
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status} จากเซิร์ฟเวอร์: ${rawText.slice(0, 180)}`);
+        }
+        try {
+          return JSON.parse(rawText);
+        } catch (parseErr) {
+          throw new Error(`ข้อมูลตอบกลับไม่ใช่ JSON ที่ถูกต้อง: ${rawText.slice(0, 180)}`);
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          throw new Error(`การเชื่อมต่อใช้เวลานานเกิน ${API_TIMEOUT_MS / 1000} วินาที (เครือข่ายหรือ Apps Script ตอบสนองช้า)`);
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     window.onload = function () {
+      if (!API_URL || API_URL.includes("วาง_WEB_APP_URL_ใหม่ที่นี่")) {
+        showNotice("ติดการตั้งค่าหน้าเว็บ: ยังไม่ได้ใส่ API_URL", "กรุณาแก้ไขตัวแปร API_URL ใน index.html ให้เป็น Web App URL ของชีตใหม่ก่อนใช้งาน");
+        return;
+      }
+
       liff.init({ liffId: LIFF_ID })
         .then(() => {
           if (!liff.isLoggedIn()) {
@@ -411,48 +442,50 @@
                 checkUser();
               })
               .catch(err => {
-                showNotice("ดึงโปรไฟล์ LINE ไม่สำเร็จ", "ไม่สามารถดึงโปรไฟล์ LINE ได้: " + err.message);
+                showNotice("ติดโปรไฟล์ LINE: ดึงข้อมูลไม่สำเร็จ", "สาเหตุ: " + (err && err.message ? err.message : String(err)));
               });
           }
         })
         .catch(err => {
-          showNotice("LIFF Init Error", "เชื่อมต่อ LINE LIFF ไม่สำเร็จ: " + err.message);
+          showNotice("ติด LINE LIFF Init", "เชื่อมต่อ LINE LIFF ไม่สำเร็จ — สาเหตุ: " + (err && err.message ? err.message : String(err)));
         });
     };
 
-    function checkUser() {
+    async function checkUser() {
       document.getElementById('initStatusText').innerText = "กำลังตรวจสอบสิทธิ์พนักงาน...";
-      const url = `${API_URL}?action=checkUser&uid=${encodeURIComponent(profile.userId)}&_t=${Date.now()}`;
-      fetch(url, {
-        method: 'GET',
-        mode: 'cors',
-        cache: 'no-store'
-      })
-        .then(res => res.json())
-        .then(res => {
-          document.getElementById('loadingSec').style.display = 'none';
-
-          if (!res.authorized) {
-            showNotice(res.title || "ไม่มีสิทธิ์ลงทะเบียน", res.message || "ไม่พบสิทธิ์ในระบบ HR");
-            return;
-          }
-
-          if (res.alreadyRegistered) {
-            showSuccess(res.employee.fullName, res.checkinTime, res.distance);
-            return;
-          }
-
-          document.getElementById('linePic').src = profile.pictureUrl || "https://via.placeholder.com/50";
-          document.getElementById('lineName').innerText = profile.displayName;
-          document.getElementById('empName').innerText = res.employee.fullName;
-          document.getElementById('empId').innerText = res.employee.empId;
-          document.getElementById('empBranch').innerText = `${res.employee.branch} / ${res.employee.department}`;
-          document.getElementById('checkSec').style.display = 'block';
-          getGPS();
-        })
-        .catch(err => {
-          showNotice("เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ", "ไม่สามารถตรวจสอบสิทธิ์ได้: " + err.message);
+      try {
+        const url = `${API_URL}?action=checkUser&uid=${encodeURIComponent(profile.userId)}&_t=${Date.now()}`;
+        const res = await fetchJsonWithTimeout(url, {
+          method: 'GET',
+          mode: 'cors',
+          cache: 'no-store'
         });
+
+        document.getElementById('loadingSec').style.display = 'none';
+
+        if (!res.authorized) {
+          showNotice(
+            res.title || "ติดสิทธิ์: ไม่มีสิทธิ์ลงทะเบียน",
+            `${res.message || "ไม่พบสิทธิ์ในระบบ HR"}<br><small>รหัสสาเหตุ: ${res.code || 'UNAUTHORIZED'}</small>`
+          );
+          return;
+        }
+
+        if (res.alreadyRegistered) {
+          showSuccess(res.employee.fullName, res.checkinTime, res.distance);
+          return;
+        }
+
+        document.getElementById('linePic').src = profile.pictureUrl || "https://via.placeholder.com/50";
+        document.getElementById('lineName').innerText = profile.displayName;
+        document.getElementById('empName').innerText = res.employee.fullName;
+        document.getElementById('empId').innerText = res.employee.empId;
+        document.getElementById('empBranch').innerText = `${res.employee.branch} / ${res.employee.department}`;
+        document.getElementById('checkSec').style.display = 'block';
+        getGPS();
+      } catch (err) {
+        showNotice("ติดการเชื่อมต่อ: ตรวจสิทธิ์ไม่สำเร็จ", "สาเหตุ: " + (err && err.message ? err.message : String(err)));
+      }
     }
 
     function showNotice(title, html) {
@@ -490,7 +523,8 @@
       btn.disabled = true;
 
       if (!navigator.geolocation) {
-        gpsStatus.innerText = "❌ อุปกรณ์ไม่รองรับ GPS";
+        gpsStatus.innerText = "❌ ติด GPS: อุปกรณ์นี้ไม่รองรับ Geolocation";
+        showActionAlert('auth-err', 'ติด GPS: ไม่รองรับตำแหน่งบนอุปกรณ์', 'เบราว์เซอร์หรือเครื่องนี้ไม่รองรับการระบุพิกัด GPS');
         retryBtn.style.display = 'block';
         return;
       }
@@ -501,13 +535,22 @@
           curLng = pos.coords.longitude;
           curAcc = pos.coords.accuracy;
           gpsBox.className = 'gps-pill ready';
-          gpsStatus.innerText = `✅ ดึงพิกัด GPS สำเร็จ (ความแม่นยำ ±${Math.round(curAcc)} ม.) พร้อมสแกน QR`;
+          gpsStatus.innerText = `✅ ดึงพิกัด GPS สำเร็จ (${curLat.toFixed(5)}, ${curLng.toFixed(5)} • ±${Math.round(curAcc)} ม.) พร้อมสแกน QR`;
           btn.disabled = false;
           retryBtn.style.display = 'block';
         },
-        () => {
+        err => {
+          curLat = null;
+          curLng = null;
+          curAcc = null;
+          let reason = "กรุณาเปิด Location ของมือถือและอนุญาตสิทธิ์ตำแหน่งให้แอป LINE";
+          if (err && err.code === 1) reason = "ผู้ใช้ปฏิเสธสิทธิ์ Location (Permission Denied) — กรุณาอนุญาตสิทธิ์ตำแหน่งให้แอป LINE";
+          else if (err && err.code === 2) reason = "ไม่สามารถระบุตำแหน่งได้ (Position Unavailable) — ลองออกที่โล่งหรือเปิด GPS ใหม่";
+          else if (err && err.code === 3) reason = "ดึงพิกัด GPS ช้าเกินกำหนด (Timeout) — กดอัปเดตตำแหน่ง GPS ใหม่อีกครั้ง";
+
           gpsBox.className = 'gps-pill';
-          gpsStatus.innerText = "❌ กรุณาเปิด GPS ตำแหน่ง และอนุญาตสิทธิ์ให้แอป LINE";
+          gpsStatus.innerText = `❌ ติด GPS: ${reason}`;
+          showActionAlert('range-warn', 'ติด GPS: ไม่สามารถดึงพิกัดได้', reason);
           retryBtn.style.display = 'block';
         },
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
@@ -518,24 +561,37 @@
       const btn = document.getElementById('btnScanSubmit');
       document.getElementById('actionAlert').style.display = 'none';
 
-      if (!curLat || !curLng) {
-        showActionAlert('range-warn', 'ยังไม่มีพิกัด GPS', 'กรุณากดอัปเดตตำแหน่ง GPS ใหม่ก่อนสแกน QR Code');
+      // [ปรับแก้ใหม่] แจ้งทันทีหากติด GPS ก่อนเปิดกล้อง
+      if (curLat === null || curLng === null || isNaN(curLat) || isNaN(curLng)) {
+        showActionAlert('range-warn', 'ติด GPS: ยังไม่มีพิกัดตำแหน่ง', 'กรุณากดปุ่ม "อัปเดตตำแหน่ง GPS ใหม่" และอนุญาตสิทธิ์ตำแหน่งก่อนสแกน QR Code');
         return;
       }
 
+      // [ปรับแก้ใหม่] แจ้งทันทีหากไม่ได้เปิดในแอป LINE บนมือถือ
+      if (!liff.isInClient() || typeof liff.scanCodeV2 !== 'function') {
+        showActionAlert('info-box', 'ติดช่องทาง LINE LIFF: ต้องเปิดผ่านแอป LINE บนมือถือ', 'ฟังก์ชันสแกน QR Code (liff.scanCodeV2) ใช้งานได้เฉพาะในหน้าต่างภายในแอป LINE บนมือถือเท่านั้น');
+        return;
+      }
+
+      let scanResult = null;
       try {
-        if (!liff.isInClient() || typeof liff.scanCodeV2 !== 'function') {
-          showActionAlert('info-box', 'ต้องเปิดผ่านแอป LINE บนมือถือ', 'ฟังก์ชันสแกน QR Code ใช้งานได้เฉพาะในแอป LINE บนมือถือเท่านั้น');
-          return;
-        }
+        scanResult = await liff.scanCodeV2();
+      } catch (err) {
+        showActionAlert('range-warn', 'ติดกล้องสแกน QR Code', 'สาเหตุ: ' + (err && err.message ? err.message : String(err)));
+        return;
+      }
 
-        const scanResult = await liff.scanCodeV2();
-        if (!scanResult || !scanResult.value) return;
+      if (!scanResult || !scanResult.value) {
+        showActionAlert('range-warn', 'ติด QR Code: ไม่พบข้อมูลจากการสแกน', 'ไม่ได้รับค่าข้อความจาก QR Code กรุณากดสแกนใหม่อีกครั้ง');
+        return;
+      }
 
-        btn.disabled = true;
-        btn.innerText = "⏳ กำลังตรวจสอบระยะ 500 ม. และบันทึก...";
+      btn.disabled = true;
+      const prevText = btn.innerText;
+      btn.innerText = "⏳ กำลังตรวจเวลา / QR / GPS 500 ม. และบันทึก...";
 
-        fetch(`${API_URL}?_t=${Date.now()}`, {
+      try {
+        const res = await fetchJsonWithTimeout(`${API_URL}?_t=${Date.now()}`, {
           method: "POST",
           mode: "cors",
           cache: "no-store",
@@ -547,30 +603,34 @@
             lng: curLng,
             accuracy: curAcc
           })
-        })
-        .then(res => res.json())
-        .then(res => {
-          btn.disabled = false;
-          btn.innerText = "📷 สแกน QR Code ลงทะเบียน";
-
-          if (res.success) {
-            showSuccess(res.employee.fullName, res.checkinTime, res.distance);
-          } else if (res.code === 'OUT_OF_RANGE') {
-            showActionAlert('range-warn', res.title || 'อยู่นอกพื้นที่จัดงาน (เกิน 500 เมตร)', res.message);
-          } else if (res.code === 'ALREADY_REGISTERED') {
-            showActionAlert('info-box', res.title || 'ลงทะเบียนไว้แล้ว', res.message);
-          } else {
-            showActionAlert('auth-err', res.title || 'ไม่สามารถลงทะเบียนได้', res.message || 'เกิดข้อผิดพลาด');
-          }
-        })
-        .catch(err => {
-          btn.disabled = false;
-          btn.innerText = "📷 สแกน QR Code ลงทะเบียน";
-          showActionAlert('auth-err', 'เชื่อมต่อไม่สำเร็จ', err.message);
         });
 
+        btn.disabled = false;
+        btn.innerText = prevText;
+
+        if (res.success) {
+          showSuccess(res.employee.fullName, res.checkinTime, res.distance);
+          return;
+        }
+
+        const errCode = res.code || 'CHECKIN_FAILED';
+        const detailWithCode = `${res.message || 'ไม่สามารถลงทะเบียนได้'}<br><small>รหัสจุดที่ติด: ${errCode}</small>`;
+
+        if (errCode === 'OUT_OF_RANGE' || errCode === 'NO_GPS' || errCode === 'INVALID_QR' || errCode === 'NO_QR_VALUE' || errCode === 'EVENT_NOT_STARTED' || errCode === 'EVENT_ENDED') {
+          showActionAlert('range-warn', res.title || 'ติดเงื่อนไขการลงทะเบียน', detailWithCode);
+        } else if (errCode === 'ALREADY_REGISTERED') {
+          showActionAlert('info-box', res.title || 'ลงทะเบียนไว้แล้ว', detailWithCode);
+        } else {
+          showActionAlert('auth-err', res.title || 'ติดสิทธิ์หรือการเชื่อมต่อ', detailWithCode);
+        }
       } catch (err) {
-        showActionAlert('range-warn', 'เปิดกล้องสแกนไม่สำเร็จ', err.message || String(err));
+        btn.disabled = false;
+        btn.innerText = prevText;
+        showActionAlert(
+          'auth-err',
+          'ติดการเชื่อมต่อ: ส่งข้อมูลไปหลังบ้านไม่สำเร็จ',
+          `สาเหตุ: ${err && err.message ? err.message : String(err)}<br><small>รหัสจุดที่ติด: FETCH_ERROR</small>`
+        );
       }
     }
   </script>
