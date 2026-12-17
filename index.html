@@ -329,7 +329,7 @@
       <div class="card-banner">
         <div class="badge-year">WINSOME GREEN • NEW YEAR 2027</div>
         <h1 class="banner-title">🎉 ลงทะเบียนงานเลี้ยงปีใหม่ 2027</h1>
-        <div class="banner-sub">ยืนยันสิทธิ์พนักงาน • สแกน QR • เช็กพิกัด GPS 500 ม.</div>
+        <div class="banner-sub">ยืนยันสิทธิ์พนักงาน • สแกน QR • เช็กพิกัด GPS 200 ม.</div>
       </div>
 
       <div class="card-body">
@@ -420,7 +420,8 @@
 
   <script>
     const LIFF_ID = "2013231527-Fu8Ajy5j";
-    const API_URL = "https://script.google.com/macros/s/AKfycbwP23Dggx5WR8zIVnzP4ffhMGHpIHSCDGX1r6mhTwG78GboqRlL0alfvGuqNhYcCWmMTA/exec";
+    const API_URL = "วาง_WEB_APP_URL_ใหม่ที่นี่";
+    const MAX_RADIUS_METERS = 200;
     const API_TIMEOUT_MS = 15000;
 
     let profile = null;
@@ -430,6 +431,31 @@
     let mediaStream = null;
     let scanRafId = null;
     let isScanningQr = false;
+
+    function formatThaiDateTime(raw) {
+      if (!raw) return '-';
+      const s = String(raw).trim();
+      if (/^\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}:\d{2}/.test(s)) {
+        return s.endsWith('น.') ? s : `${s} น.`;
+      }
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Bangkok',
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false
+        }).formatToParts(d);
+        const map = {};
+        parts.forEach(p => { map[p.type] = p.value; });
+        return `${map.day}/${map.month}/${map.year} ${map.hour}:${map.minute}:${map.second} น.`;
+      }
+      return s.endsWith('น.') ? s : `${s} น.`;
+    }
 
     function reloadWithoutCache() {
       stopWebQrScanner(false);
@@ -472,7 +498,7 @@
     }
 
     window.onload = function () {
-      if (!API_URL || API_URL.includes("https://script.google.com/macros/s/AKfycbwP23Dggx5WR8zIVnzP4ffhMGHpIHSCDGX1r6mhTwG78GboqRlL0alfvGuq…")) {
+      if (!API_URL || API_URL.includes("วาง_WEB_APP_URL_ใหม่ที่นี่")) {
         showNotice("ติดการตั้งค่าหน้าเว็บ: ยังไม่ได้ใส่ API_URL", "กรุณาแก้ไขตัวแปร API_URL ใน index.html ให้เป็น Web App URL ของชีตใหม่ก่อนใช้งาน");
         return;
       }
@@ -549,8 +575,8 @@
       document.getElementById('loadingSec').style.display = 'none';
       document.getElementById('checkSec').style.display = 'none';
       document.getElementById('sucName').innerText = name;
-      document.getElementById('sucTime').innerText = time;
-      document.getElementById('sucDist').innerText = `${distance} เมตร (อยู่ในรัศมี 500 ม.)`;
+      document.getElementById('sucTime').innerText = formatThaiDateTime(time);
+      document.getElementById('sucDist').innerText = `${distance} เมตร (อยู่ในรัศมี ${MAX_RADIUS_METERS} ม.)`;
       document.getElementById('successSec').style.display = 'block';
     }
 
@@ -732,7 +758,7 @@
 
       btn.disabled = true;
       const prevText = "📷 สแกน QR Code ลงทะเบียน";
-      btn.innerText = "⏳ กำลังตรวจเวลา / QR / GPS 500 ม. และบันทึก...";
+      btn.innerText = `⏳ กำลังตรวจเวลา / QR / GPS ${MAX_RADIUS_METERS} ม. และบันทึก...`;
 
       try {
         const res = await fetchJsonWithTimeout(`${API_URL}?_t=${Date.now()}`, {
