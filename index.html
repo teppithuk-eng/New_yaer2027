@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
     :root {
       --orange-50: #FFF7ED;
@@ -184,6 +185,33 @@
       border-color: var(--green-300);
     }
 
+    .scanner-box {
+      display: none;
+      margin-top: 12px;
+      margin-bottom: 12px;
+      padding: 12px;
+      border-radius: 16px;
+      border: 1.5px solid var(--orange-300);
+      background: #0F172A;
+      color: #FFFFFF;
+      text-align: center;
+    }
+
+    .scanner-video {
+      width: 100%;
+      max-height: 280px;
+      border-radius: 12px;
+      object-fit: cover;
+      background: #000000;
+    }
+
+    .scanner-hint {
+      font-size: 12.5px;
+      color: #FDBA74;
+      margin-top: 8px;
+      line-height: 1.45;
+    }
+
     .alert-card {
       border-radius: 16px;
       padding: 14px 15px;
@@ -346,9 +374,16 @@
             <span id="gpsStatus">📍 กำลังระบุพิกัด GPS...</span>
           </div>
 
-          <button type="button" class="btn-orange" id="btnScanSubmit" onclick="doScanAndCheckin()" disabled>
+          <button type="button" class="btn-orange" id="btnScanSubmit" onclick="toggleWebQrScanner()" disabled>
             📷 สแกน QR Code ลงทะเบียน
           </button>
+
+          <div class="scanner-box" id="scannerBox">
+            <video id="qrVideo" class="scanner-video" playsinline muted autoplay></video>
+            <canvas id="qrCanvas" style="display: none;"></canvas>
+            <div class="scanner-hint" id="scannerHint">กำลังเปิดกล้องหลัง... หันกล้องไปที่ QR Code ให้พอดีกรอบ</div>
+            <button type="button" class="btn-outline" id="btnCancelScan" onclick="stopWebQrScanner(true)">ปิดกล้องสแกน</button>
+          </div>
 
           <button type="button" class="btn-outline" id="btnRetryGps" style="display: none;" onclick="getGPS()">
             อัปเดตตำแหน่ง GPS ใหม่
@@ -377,7 +412,7 @@
               <span class="emp-val" style="color: var(--green-700);" id="sucDist">-</span>
             </div>
           </div>
-          <button type="button" class="btn-orange" onclick="liff.closeWindow()">ปิดหน้าต่าง</button>
+          <button type="button" class="btn-orange" onclick="closeOrResetWindow()">ปิดหน้าต่าง</button>
         </div>
       </div>
     </div>
@@ -386,20 +421,32 @@
   <script>
     const LIFF_ID = "2013231527-Fu8Ajy5j";
     const API_URL = "https://script.google.com/macros/s/AKfycbwP23Dggx5WR8zIVnzP4ffhMGHpIHSCDGX1r6mhTwG78GboqRlL0alfvGuqNhYcCWmMTA/exec";
-    const API_TIMEOUT_MS = 15000; // [ปรับแก้ใหม่] ตัดเวลาค้างที่ 15 วินาทีเพื่อให้แจ้งจุดติดทันที
+    const API_TIMEOUT_MS = 15000;
 
     let profile = null;
     let curLat = null;
     let curLng = null;
     let curAcc = null;
+    let mediaStream = null;
+    let scanRafId = null;
+    let isScanningQr = false;
 
     function reloadWithoutCache() {
+      stopWebQrScanner(false);
       const url = new URL(window.location.href);
       url.searchParams.set("_cb", Date.now());
       window.location.replace(url.toString());
     }
 
-    // [ปรับแก้ใหม่] ตัวช่วยเรียก fetch พร้อมจับเวลาค้างและตรวจ HTTP / JSON ให้แจ้งสาเหตุครบ
+    function closeOrResetWindow() {
+      stopWebQrScanner(false);
+      if (typeof liff !== 'undefined' && liff.isInClient()) {
+        liff.closeWindow();
+      } else {
+        reloadWithoutCache();
+      }
+    }
+
     async function fetchJsonWithTimeout(url, options = {}) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
@@ -416,7 +463,7 @@
         }
       } catch (err) {
         if (err && err.name === 'AbortError') {
-          throw new Error(`การเชื่อมต่อใช้เวลานานเกิน ${API_TIMEOUT_MS / 1000} วินาที (เครือข่ายหรือ Apps Script ตอบสนองช้า)`);
+          throw new Error(`การเชื่อมต่อใช้เวลานานเกิน ${API_TIMEOUT_MS / 1000} วินาที`);
         }
         throw err;
       } finally {
@@ -425,7 +472,7 @@
     }
 
     window.onload = function () {
-      if (!API_URL || API_URL.includes("วาง_WEB_APP_URL_ใหม่ที่นี่")) {
+      if (!API_URL || API_URL.includes("https://script.google.com/macros/s/AKfycbwP23Dggx5WR8zIVnzP4ffhMGHpIHSCDGX1r6mhTwG78GboqRlL0alfvGuq…")) {
         showNotice("ติดการตั้งค่าหน้าเว็บ: ยังไม่ได้ใส่ API_URL", "กรุณาแก้ไขตัวแปร API_URL ใน index.html ให้เป็น Web App URL ของชีตใหม่ก่อนใช้งาน");
         return;
       }
@@ -489,6 +536,7 @@
     }
 
     function showNotice(title, html) {
+      stopWebQrScanner(false);
       document.getElementById('loadingSec').style.display = 'none';
       document.getElementById('checkSec').style.display = 'none';
       document.getElementById('noticeTitle').innerText = title;
@@ -497,6 +545,7 @@
     }
 
     function showSuccess(name, time, distance) {
+      stopWebQrScanner(false);
       document.getElementById('loadingSec').style.display = 'none';
       document.getElementById('checkSec').style.display = 'none';
       document.getElementById('sucName').innerText = name;
@@ -557,37 +606,132 @@
       );
     }
 
-    async function doScanAndCheckin() {
+    function stopWebQrScanner(showStoppedNotice) {
+      isScanningQr = false;
+      if (scanRafId !== null) {
+        cancelAnimationFrame(scanRafId);
+        scanRafId = null;
+      }
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
+      }
+      const video = document.getElementById('qrVideo');
+      if (video) {
+        video.srcObject = null;
+      }
+      const box = document.getElementById('scannerBox');
+      if (box) {
+        box.style.display = 'none';
+      }
       const btn = document.getElementById('btnScanSubmit');
+      if (btn && !btn.innerText.includes('กำลังตรวจ')) {
+        btn.innerText = "📷 สแกน QR Code ลงทะเบียน";
+      }
+      if (showStoppedNotice) {
+        showActionAlert('info-box', 'ปิดกล้องสแกนแล้ว', 'คุณยกเลิกการสแกน QR Code สามารถกดปุ่มสแกนใหม่อีกครั้งได้');
+      }
+    }
+
+    async function toggleWebQrScanner() {
       document.getElementById('actionAlert').style.display = 'none';
 
-      // [ปรับแก้ใหม่] แจ้งทันทีหากติด GPS ก่อนเปิดกล้อง
+      if (isScanningQr) {
+        stopWebQrScanner(true);
+        return;
+      }
+
       if (curLat === null || curLng === null || isNaN(curLat) || isNaN(curLng)) {
         showActionAlert('range-warn', 'ติด GPS: ยังไม่มีพิกัดตำแหน่ง', 'กรุณากดปุ่ม "อัปเดตตำแหน่ง GPS ใหม่" และอนุญาตสิทธิ์ตำแหน่งก่อนสแกน QR Code');
         return;
       }
 
-      // [ปรับแก้ใหม่] แจ้งทันทีหากไม่ได้เปิดในแอป LINE บนมือถือ
-      if (!liff.isInClient() || typeof liff.scanCodeV2 !== 'function') {
-        showActionAlert('info-box', 'ติดช่องทาง LINE LIFF: ต้องเปิดผ่านแอป LINE บนมือถือ', 'ฟังก์ชันสแกน QR Code (liff.scanCodeV2) ใช้งานได้เฉพาะในหน้าต่างภายในแอป LINE บนมือถือเท่านั้น');
+      if (typeof jsQR !== 'function') {
+        showActionAlert('auth-err', 'ติดไลบรารี jsQR', 'ไม่สามารถโหลดตัวอ่าน QR (jsQR) ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วโหลดหน้าใหม่');
         return;
       }
 
-      let scanResult = null;
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+        showActionAlert('auth-err', 'ติดกล้องหน้าเว็บ: เบราว์เซอร์ไม่รองรับ getUserMedia', 'ต้องเปิดหน้าเว็บผ่าน HTTPS และอนุญาตสิทธิ์กล้องในเบราว์เซอร์หรือแอป LINE');
+        return;
+      }
+
+      const scannerBox = document.getElementById('scannerBox');
+      const scannerHint = document.getElementById('scannerHint');
+      const video = document.getElementById('qrVideo');
+      const btn = document.getElementById('btnScanSubmit');
+
+      scannerBox.style.display = 'block';
+      scannerHint.innerText = "กำลังขอสิทธิ์ใช้งานกล้องหลัง...";
+      btn.innerText = "⏹ กำลังเปิดกล้องสแกน...";
+
       try {
-        scanResult = await liff.scanCodeV2();
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' } },
+            audio: false
+          });
+        } catch (envErr) {
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false
+          });
+        }
+
+        video.srcObject = mediaStream;
+        await video.play();
+        isScanningQr = true;
+        btn.innerText = "⏹ ปิดกล้องสแกน QR Code";
+        scannerHint.innerText = "ส่อง QR Code ให้อยู่กลางกรอบ (ถือห่างประมาณ 15–25 ซม.)";
+        scanLoop();
       } catch (err) {
-        showActionAlert('range-warn', 'ติดกล้องสแกน QR Code', 'สาเหตุ: ' + (err && err.message ? err.message : String(err)));
-        return;
+        stopWebQrScanner(false);
+        let reason = err && err.message ? err.message : String(err);
+        if (err && err.name === 'NotAllowedError') {
+          reason = "ถูกปฏิเสธสิทธิ์กล้อง (Permission Denied) — กรุณาอนุญาตสิทธิ์ Camera ในการตั้งค่าแอป LINE หรือเบราว์เซอร์";
+        } else if (err && err.name === 'NotFoundError') {
+          reason = "ไม่พบกล้องบนอุปกรณ์นี้ (Camera Not Found)";
+        } else if (err && err.name === 'NotReadableError') {
+          reason = "กล้องกำลังถูกแอปอื่นใช้งานอยู่หรือเปิดไม่สำเร็จ (Camera In Use)";
+        }
+        showActionAlert('auth-err', 'ติดกล้องสแกน QR: เปิดกล้องไม่ได้', `สาเหตุ: ${reason}<br><small>รหัสจุดที่ติด: CAMERA_ERROR</small>`);
+      }
+    }
+
+    function scanLoop() {
+      if (!isScanningQr) return;
+      const video = document.getElementById('qrVideo');
+      const canvas = document.getElementById('qrCanvas');
+
+      if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        const w = video.videoWidth;
+        const h = video.videoHeight;
+        if (w > 0 && h > 0) {
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(video, 0, 0, w, h);
+          const imageData = ctx.getImageData(0, 0, w, h);
+          const code = jsQR(imageData.data, w, h, { inversionAttempts: 'attemptBoth' });
+
+          if (code && code.data && String(code.data).trim() !== '') {
+            const scannedValue = String(code.data).trim();
+            stopWebQrScanner(false);
+            submitScannedCheckin(scannedValue);
+            return;
+          }
+        }
       }
 
-      if (!scanResult || !scanResult.value) {
-        showActionAlert('range-warn', 'ติด QR Code: ไม่พบข้อมูลจากการสแกน', 'ไม่ได้รับค่าข้อความจาก QR Code กรุณากดสแกนใหม่อีกครั้ง');
-        return;
-      }
+      scanRafId = requestAnimationFrame(scanLoop);
+    }
+
+    async function submitScannedCheckin(qrValue) {
+      const btn = document.getElementById('btnScanSubmit');
+      document.getElementById('actionAlert').style.display = 'none';
 
       btn.disabled = true;
-      const prevText = btn.innerText;
+      const prevText = "📷 สแกน QR Code ลงทะเบียน";
       btn.innerText = "⏳ กำลังตรวจเวลา / QR / GPS 500 ม. และบันทึก...";
 
       try {
@@ -598,7 +742,7 @@
           body: JSON.stringify({
             action: "checkin",
             lineUserId: profile.userId,
-            qrValue: scanResult.value,
+            qrValue: qrValue,
             lat: curLat,
             lng: curLng,
             accuracy: curAcc
